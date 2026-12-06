@@ -16,13 +16,14 @@ TARGET_SITES = [
 # session cookie(s) from Tor Browser here, keyed by .onion hostname:
 SITE_COOKIES = {
     # "examplemarket.onion": {
-    #     "session_id": "PASTE_COOKIE_HERE",
+    #     "session_id": "COOKIE",
     # },
 }
 
 # match the User-Agent of the Tor Browser logged in with so session cookies are not invalidated by a rotating User-Agent.
 FIXED_USER_AGENT = (
-    "Mozilla/5.0 (Windows NT 10.0; rv:128.0) Gecko/20100101 Firefox/128.0"
+    "Mozilla/5.0 (X11; Linux x86_64; rv:153.0) Gecko/20100101 Firefox/153.0"
+    # "Mozilla/5.0 (Windows NT 10.0; rv:128.0) Gecko/20100101 Firefox/128.0"
 )
 
 
