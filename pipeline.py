@@ -25,6 +25,7 @@ from llm_utils import BufferedStreamingHandler, response_text
 from prompts import PRESETS
 from scrape import scrape_multiple
 from search import engines_unreachable, get_search_results_detailed
+import targets
 from pathlib import Path
 import json
 import os
@@ -226,10 +227,13 @@ def run_investigation(cfg: Optional[RobinConfig],
 
     # Stage 2 - refine the query
     stage("refine")
-    try:
-        inv.refined = refine_query(llm, query)
-    except Exception as exc:
-        raise PipelineError("refine", exc) from exc
+    if targets.TARGET_SITES:
+        inv.refined = query
+    else:
+        try:
+            inv.refined = refine_query(llm, query)
+        except Exception as exc:
+            raise PipelineError("refine", exc) from exc
     _save_stage_dump("refine", inv)
 
     # Stage 3 - search. The `+` encoding lives in the search layer, so this
@@ -257,11 +261,14 @@ def run_investigation(cfg: Optional[RobinConfig],
 
     # Stage 4 - filter
     stage("filter")
-    try:
-        inv.filtered = list(filter_results(llm, inv.refined, inv.results,
-                                           limit=max_scrape) or [])
-    except Exception as exc:
-        raise PipelineError("filter", exc) from exc
+    if targets.TARGET_SITES:
+        inv.filtered = list(inv.results)
+    else:
+        try:
+            inv.filtered = list(filter_results(llm, inv.refined, inv.results,
+                                               limit=max_scrape) or [])
+        except Exception as exc:
+            raise PipelineError("filter", exc) from exc
 
     if not inv.filtered:
         # Nothing on topic. Robin stops here on purpose rather than summarizing

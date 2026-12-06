@@ -19,6 +19,8 @@ import time
 import json
 import hashlib
 
+import targets
+
 import warnings
 warnings.filterwarnings("ignore")
 
@@ -161,10 +163,14 @@ def url_policy_problem(url, allow_clearweb=False):
     """
     if urlparse(url or "").scheme not in ("http", "https"):
         return STATUS_ERROR, "unsupported scheme"
-    if _outbound_host(url) is None:
+    host = _outbound_host(url)
+    if host is None:
         return STATUS_ERROR, "rejected: userinfo, a backslash or whitespace in the host part"
     if not is_onion(url) and not allow_clearweb:
         return STATUS_REFUSED_NOT_ONION, "not an onion host"
+    allowed = targets.allowed_hosts()
+    if allowed and host not in allowed:
+        return STATUS_ERROR, "host not in TARGET_SITES"
     return None
 
 
@@ -600,14 +606,18 @@ def scrape_single_detailed(url_data, allow_clearweb=False):
         _logger.warning("Refused %s (%s)", url, detail)
         return url, _record(status, title, detail=detail)
 
+    host = _outbound_host(url)
+    host_cookies = targets.SITE_COOKIES.get(host, {})
     headers = {
-        "User-Agent": random.choice(USER_AGENTS),
+        "User-Agent": targets.FIXED_USER_AGENT if host_cookies else random.choice(USER_AGENTS),
         "Accept": "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.8",
     }
 
     response = None
     try:
         session = _get_session()
+        for cookie_name, cookie_value in host_cookies.items():
+            session.cookies.set(cookie_name, cookie_value, domain=host)
         try:
             response, final_url = get_over_tor(
                 session, url, allow_clearweb=allow_clearweb,

@@ -13,6 +13,7 @@ import time
 # Shared with the scraper, so the Tor proxy and body handling are defined once.
 from scrape import (TOR_PROXIES, decode_capped, get_over_tor, no_redirect_target,
                     read_capped, scrub_untrusted_text)
+import targets
 
 import warnings
 warnings.filterwarnings("ignore")
@@ -348,6 +349,25 @@ def get_search_results_detailed(refined_query, max_workers=5, per_host_limit=Non
     Returns ``{"results": [...], "stats": {...}}``. The stats separate a thin
     search from a broken one and count what each filter removed.
     """
+    if targets.TARGET_SITES:
+        kept = list(targets.TARGET_SITES)
+        return {
+            "results": kept,
+            "stats": {
+                "engines_queried": 0,
+                "engines_answered": 1,
+                "engines_empty": 0,
+                "engines_failed": 0,
+                "results_raw": len(kept),
+                "results_dropped_abuse": 0,
+                "results_after_dedup": len(kept),
+                "results_kept": len(kept),
+                "distinct_hosts": len({_result_host(r.get("link")) for r in kept}),
+                "per_host_limit": 0,
+                "engines": [],
+            },
+        }
+
     limit = MAX_RESULTS_PER_HOST if per_host_limit is None else per_host_limit
     query = encode_query(refined_query)
     order = {endpoint: index for index, endpoint in enumerate(DEFAULT_SEARCH_ENGINES)}
