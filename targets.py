@@ -1,4 +1,5 @@
-"""Hardcoded target sites and session cookies for direct-scrape mode.
+"""
+Hardcoded target sites and session cookies for direct-scrape mode.
 
 When TARGET_SITES is empty, Robin runs its normal search-engine pipeline.
 When TARGET_SITES has one or more entries, Robin skips dark-web search engines,
@@ -8,9 +9,24 @@ any matching session cookies in SITE_COOKIES.
 
 from urllib.parse import urlparse
 
-# target URL(s) here to enable direct-scrape mode:
+# target host
+BASE_SITE = "HOSTNAME.onion"
+
+BASE_SITES = {
+    "TITLE_1": f"{BASE_SITE}/END_PATH.EXT",
+    "TITLE_2": f"{BASE_SITE}/END_PATH.EXT",
+}
+
+# number of scraped pages
+PAGES = 6
+
 TARGET_SITES = [
-    # {"title": "Marketplace", "link": "http://examplemarket.onion/listings"},
+    {
+        "title": f"{name} p{i}",
+        "link": url if i == 1 else f"{url}?=?page={i}",
+    }
+    for name, url in BASE_SITES.items()
+    for i in range(1, PAGES + 1)
 ]
 
 # session cookie(s) from Tor Browser here, keyed by .onion hostname:
@@ -20,10 +36,10 @@ SITE_COOKIES = {
     # },
 }
 
+
 # match the User-Agent of the Tor Browser logged in with so session cookies are not invalidated by a rotating User-Agent.
 FIXED_USER_AGENT = (
     # "Mozilla/5.0 (X11; Linux x86_64; rv:153.0) Gecko/20100101 Firefox/153.0"
-    # "Mozilla/5.0 (Windows NT 10.0; rv:128.0) Gecko/20100101 Firefox/128.0"
 )
 
 
